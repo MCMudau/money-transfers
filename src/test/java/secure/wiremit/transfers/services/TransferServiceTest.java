@@ -2,6 +2,7 @@ package secure.wiremit.transfers.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
 
 import java.math.BigDecimal;
 
@@ -9,13 +10,22 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import secure.wiremit.transfers.repos.CustomerRepository;
+import secure.wiremit.transfers.repos.RecipientRepository;
+import secure.wiremit.transfers.repos.TransferRepository;
+
 /**
  * Unit tests for TransferService.calculateFee.
  * Plain JUnit: no Spring context or database is needed.
  */
 class TransferServiceTest {
 
-    private final TransferService service = new TransferService();
+    // calculateFee does not touch the database, so the repositories
+    // can be empty mocks.
+    private final TransferService service = new TransferService(
+            mock(CustomerRepository.class),
+            mock(RecipientRepository.class),
+            mock(TransferRepository.class));
 
     // The expected results from the brief.
     @ParameterizedTest(name = "fee for {0} is {1}")
