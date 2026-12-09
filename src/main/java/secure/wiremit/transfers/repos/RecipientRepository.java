@@ -1,5 +1,6 @@
 package secure.wiremit.transfers.repos;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,4 +18,7 @@ public interface RecipientRepository extends JpaRepository<Recipient, Long> {
      * SELECT ... FROM recipients WHERE id = ? AND customer_id = ?
      */
     Optional<Recipient> findByIdAndCustomerId(Long id, Long customerId);
+
+    /** All recipients saved by one customer, in the order they were added. */
+    List<Recipient> findByCustomerIdOrderByIdAsc(Long customerId);
 }

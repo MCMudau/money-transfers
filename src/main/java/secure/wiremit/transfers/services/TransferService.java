@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import secure.wiremit.transfers.dto.CreateTransferRequest;
+import secure.wiremit.transfers.dto.CustomerResponse;
+import secure.wiremit.transfers.dto.RecipientResponse;
 import secure.wiremit.transfers.dto.TransferResponse;
 import secure.wiremit.transfers.exceptions.BadRequestException;
 import secure.wiremit.transfers.exceptions.ConflictException;
@@ -143,6 +146,25 @@ public class TransferService {
                 : transferRepository.findByCustomerIdAndStatusOrderByCreatedAtDesc(customerId, status);
 
         return transfers.stream().map(TransferResponse::from).toList();
+    }
+
+    /** GET /customers: every customer, ordered by id. */
+    @Transactional(readOnly = true)
+    public List<CustomerResponse> getCustomers() {
+        return customerRepository.findAll(Sort.by("id")).stream()
+                .map(CustomerResponse::from)
+                .toList();
+    }
+
+    /** GET /customers/{id}/recipients: the recipients a customer has saved. */
+    @Transactional(readOnly = true)
+    public List<RecipientResponse> getCustomerRecipients(Long customerId) {
+        if (!customerRepository.existsById(customerId)) {
+            throw new NotFoundException("Customer " + customerId + " not found");
+        }
+        return recipientRepository.findByCustomerIdOrderByIdAsc(customerId).stream()
+                .map(RecipientResponse::from)
+                .toList();
     }
 
     private Transfer findTransfer(Long id) {

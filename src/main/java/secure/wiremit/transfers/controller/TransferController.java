@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import secure.wiremit.transfers.dto.CreateTransferRequest;
+import secure.wiremit.transfers.dto.CustomerResponse;
+import secure.wiremit.transfers.dto.RecipientResponse;
 import secure.wiremit.transfers.dto.TransferResponse;
 import secure.wiremit.transfers.models.TransferStatus;
 import secure.wiremit.transfers.services.TransferService;
@@ -69,6 +71,16 @@ public class TransferController {
     @PatchMapping("/transfers/{id}/cancel")
     public TransferResponse cancelTransfer(@PathVariable Long id) {
         return transferService.cancelTransfer(id);
+    }
+
+    @GetMapping("/customers")
+    public List<CustomerResponse> getCustomers() {
+        return transferService.getCustomers();
+    }
+
+    @GetMapping("/customers/{id}/recipients")
+    public List<RecipientResponse> getCustomerRecipients(@PathVariable Long id) {
+        return transferService.getCustomerRecipients(id);
     }
 
     // ?status= is optional. Spring converts "PAID" to TransferStatus.PAID;
