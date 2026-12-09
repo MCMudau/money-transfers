@@ -55,6 +55,17 @@
             font-size: 0.85rem;
             white-space: pre-wrap;
         }
+        .columns { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+        .column { flex: 1 1 260px; }
+        .column h3 { font-size: 0.95rem; margin: 0 0 6px; color: #555; }
+        ul.picker { list-style: none; margin: 0; padding: 0; border: 1px solid #ddd; border-radius: 4px; min-height: 40px; }
+        ul.picker li { padding: 8px 10px; border-bottom: 1px solid #eee; }
+        ul.picker li:last-child { border-bottom: none; }
+        ul.picker li.clickable { cursor: pointer; }
+        ul.picker li.clickable:hover { background: #eef6ee; }
+        ul.picker li.selected { background: #d7ecd8; font-weight: bold; }
+        ul.picker li.empty { color: #888; font-style: italic; }
+        .muted { color: #777; font-size: 0.85rem; font-weight: normal; }
         .status-line { font-weight: bold; font-size: 1.05rem; }
         .ok { color: #2e7d32; }      /* green */
         .error { color: #c62828; }   /* red */
@@ -72,6 +83,29 @@
         <button onclick="checkHealth()">Check connection</button>
         <span id="health-status" class="status-line">Not checked yet</span>
     </div>
+</section>
+
+<!-- GET /customers and GET /customers/{id}/recipients -->
+<section>
+    <h2>Customers and recipients</h2>
+    <div class="row">
+        <button onclick="loadCustomers()">Load customers</button>
+    </div>
+    <div class="columns">
+        <div class="column">
+            <h3>Customers <span class="muted">(click one)</span></h3>
+            <ul id="customer-list" class="picker">
+                <li class="empty">Not loaded yet</li>
+            </ul>
+        </div>
+        <div class="column">
+            <h3 id="recipients-title">Recipients</h3>
+            <ul id="recipient-list" class="picker">
+                <li class="empty">Select a customer</li>
+            </ul>
+        </div>
+    </div>
+    <pre id="customers-output" hidden></pre>
 </section>
 
 <!-- POST /transfers -->
@@ -207,8 +241,110 @@
         }
     }
 
-    // Check the connection as soon as the page opens.
+    // Replaces a list's contents with one grey "message" row.
+    function showEmpty(listId, message) {
+        const list = document.getElementById(listId);
+        list.innerHTML = "";
+        const li = document.createElement("li");
+        li.className = "empty";
+        li.textContent = message;
+        list.appendChild(li);
+    }
+
+    // Shows an error response below the lists (hidden when all is well).
+    function showCustomersError(result) {
+        const pane = document.getElementById("customers-output");
+        pane.hidden = false;
+        show("customers-output", result);
+    }
+
+    async function loadCustomers() {
+        document.getElementById("customers-output").hidden = true;
+        showEmpty("recipient-list", "Select a customer");
+        document.getElementById("recipients-title").textContent = "Recipients";
+
+        let result;
+        try {
+            result = await callApi("GET", "/customers");
+        } catch (error) {
+            showEmpty("customer-list", "Could not reach the API");
+            return;
+        }
+        if (result.status !== 200) {
+            showEmpty("customer-list", "Could not load customers");
+            showCustomersError(result);
+            return;
+        }
+        if (result.body.length === 0) {
+            showEmpty("customer-list", "No customers");
+            return;
+        }
+
+        const list = document.getElementById("customer-list");
+        list.innerHTML = "";
+        for (const customer of result.body) {
+            const li = document.createElement("li");
+            li.className = "clickable";
+            // textContent (not innerHTML) so names are shown as plain text.
+            li.textContent = "#" + customer.id + "  " + customer.fullName + "  ";
+            const email = document.createElement("span");
+            email.className = "muted";
+            email.textContent = customer.email;
+            li.appendChild(email);
+            li.onclick = () => selectCustomer(customer, li);
+            list.appendChild(li);
+        }
+    }
+
+    async function selectCustomer(customer, li) {
+        // Highlight the clicked customer.
+        document.querySelectorAll("#customer-list li").forEach(item => item.classList.remove("selected"));
+        li.classList.add("selected");
+
+        // Fill the customer ID into the other forms, to save typing.
+        document.getElementById("create-customer").value = customer.id;
+        document.getElementById("list-customer").value = customer.id;
+
+        document.getElementById("recipients-title").textContent = "Recipients of " + customer.fullName;
+        showEmpty("recipient-list", "Loading...");
+
+        let result;
+        try {
+            result = await callApi("GET", "/customers/" + customer.id + "/recipients");
+        } catch (error) {
+            showEmpty("recipient-list", "Could not reach the API");
+            return;
+        }
+        if (result.status !== 200) {
+            showEmpty("recipient-list", "Could not load recipients");
+            showCustomersError(result);
+            return;
+        }
+        if (result.body.length === 0) {
+            showEmpty("recipient-list", "This customer has no saved recipients");
+            return;
+        }
+
+        const list = document.getElementById("recipient-list");
+        list.innerHTML = "";
+        for (const recipient of result.body) {
+            const item = document.createElement("li");
+            item.className = "clickable";
+            item.textContent = "#" + recipient.id + "  " + recipient.fullName;
+            item.title = "Use this recipient in 'Create a transfer'";
+            // Clicking a recipient fills it into the create form.
+            item.onclick = () => {
+                document.querySelectorAll("#recipient-list li").forEach(r => r.classList.remove("selected"));
+                item.classList.add("selected");
+                document.getElementById("create-recipient").value = recipient.id;
+            };
+            list.appendChild(item);
+        }
+    }
+
+    // Check the connection and load customers as soon as the page opens.
     checkHealth();
+    loadCustomers();
 </script>
 </body>
 </html>
