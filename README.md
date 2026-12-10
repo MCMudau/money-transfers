@@ -5,7 +5,7 @@ Fee is 3% of the amount (minimum USD 2.00). Amounts must be between USD 10 and U
 
 ## Where I chose to focus
 
-TODO: Backend / Data / DevOps / Web, and one or two sentences on why.
+I chose to focus on the backend because i am more familiar with java and springboot for API development
 
 ## How to start the service
 
@@ -14,46 +14,56 @@ Requirements: Docker Desktop.
 ```bash
 cp .env.example .env      # then set your own local password in .env
 docker compose up --build
+
+docker compose down -v   # when done
 ```
 
-This starts PostgreSQL and the API, and loads `db/schema.sql` and `db/seed.sql` on first start.
-The API runs on `http://localhost:TODO_PORT`. Check it with `GET /health`.
+This starts PostgreSQL and the API, and loads `db/schema.sql` on first start.
+The API runs on `http://localhost:8080`.
 
-To reset the database to the sample data:
 
-```bash
-docker compose down -v
-docker compose up --build
-```
 
-### Without Docker (database only)
-
-1. Create a database called `wiremit_db` in PostgreSQL 16.
-2. Run `db/schema.sql`, then `db/seed.sql` (in pgAdmin's Query Tool, or with `psql -d wiremit_db -f db/schema.sql`).
-3. Run the queries in `db/queries.sql`.
 
 ## How to run the tests
 
+Requirements: Java 21. You do not need Docker or a database: the tests use an
+in-memory H2 database that is created when the tests start and deleted when they finish.
+
+From the project root:
+
 ```bash
-TODO: test command
+# Windows (PowerShell)
+.\mvnw clean test
+
+# macOS / Linux
+./mvnw clean test
 ```
 
-The tests also run on every push via GitHub Actions (`.github/workflows/ci.yml`).
+You should see `Tests run: 13, Failures: 0, Errors: 0` and `BUILD SUCCESS`.
+
+
+### What is tested
+
+- **FeeCalculatorTest** – unit tests for the fee calculation (Task 2), including all
+  five expected results from the brief.
+- **TransferApiTest** – API tests that start the full application on a random port:
+  - `POST /transfers` with an amount below 10 returns **400**.
+  - `GET /transfers/1` returns **200** and the transfer.
+- **TransfersApplicationTests** – checks the application starts.
+
+Test data for the API tests is in `src/test/resources/test-data.sql`.
+
+The tests also run automatically on every push via GitHub Actions.
 
 ## Assumptions
 
-- Sample data is kept in `db/seed.sql`, separate from the table definitions in `db/schema.sql`.
-- Sample data dates are relative to `now()`, so the queries in `queries.sql` return results whenever the data is loaded.
-- Recipients have a `country` and an optional `phone`. These were not in the brief but a real recipient would need them.
 - A recipient must belong to the customer who sends the transfer. This is enforced in the database with a composite foreign key, not only in the API.
 - Fees are rounded to 2 decimal places (cents).
 - `schema.sql` drops and recreates the tables. It is for development and first setup only.
 
-## Not finished
 
-TODO: list anything not done, or "Nothing, all tasks completed."
 
 ## What I would do next
 
 - Replace `schema.sql` with versioned migrations (e.g. Flyway), so schema changes can be deployed without losing data.
-- TODO: add more as the API is built.
+- I would develop another data analytics service that collects the necessary data from the transfers service and uses machine learning to predict things like seeing which custormers are more likely to stop using our services. A service that is used to answer business questions that need data to be answered
