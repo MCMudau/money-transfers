@@ -21,8 +21,19 @@ docker compose down -v   # when done
 This starts PostgreSQL and the API, and loads `db/schema.sql` on first start.
 The API runs on `http://localhost:8080`.
 
+## Running the queries
 
+With the containers running, run the reporting queries in `db/queries.sql` against the database container.
 
+```powershell
+# Windows (PowerShell)
+Get-Content db\queries.sql | docker compose exec -T db psql -U wiremit -d wiremit_db
+
+# macOS / Linux
+docker compose exec -T db psql -U wiremit -d wiremit_db < db/queries.sql
+```
+
+`wiremit` and `wiremit_db` are the `POSTGRES_USER` and `POSTGRES_DB` values from `.env`. Change them if you set different ones.
 
 ## How to run the tests
 
