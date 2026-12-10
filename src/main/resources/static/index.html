@@ -69,6 +69,22 @@
         .status-line { font-weight: bold; font-size: 1.05rem; }
         .ok { color: #2e7d32; }      /* green */
         .error { color: #c62828; }   /* red */
+
+        /* All transfers table */
+        .table-wrap { overflow-x: auto; margin-top: 12px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: left; white-space: nowrap; }
+        th { background: #f0f1f3; color: #555; font-weight: 600; }
+        td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+        td.empty { color: #888; font-style: italic; text-align: center; }
+        tr.changed td { animation: flash 2.5s ease-out; }
+        @keyframes flash { from { background: #fff3b0; } to { background: transparent; } }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; }
+        .badge.PENDING   { background: #fff4d6; color: #8a6100; }
+        .badge.PAID      { background: #dff3e0; color: #1e6b22; }
+        .badge.FAILED    { background: #fde2e2; color: #a01f1f; }
+        .badge.CANCELLED { background: #e8e8e8; color: #555; }
+        button.small { padding: 3px 10px; font-size: 0.8rem; }
     </style>
 </head>
 <body>
@@ -150,6 +166,36 @@
     <pre id="list-output"></pre>
 </section>
 
+<!-- GET /transfers: refreshed after every create/cancel and every few seconds -->
+<section>
+    <h2>All transfers</h2>
+    <div class="row">
+        <button onclick="loadAllTransfers()">Refresh</button>
+        <span id="all-transfers-info" class="muted">Not loaded yet</span>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Customer</th>
+                    <th>Recipient</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Fee</th>
+                    <th class="num">Total</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="all-transfers-body">
+                <tr><td colspan="9" class="empty">Not loaded yet</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <pre id="all-transfers-output" hidden></pre>
+</section>
+
 <script>
     // Sends a request to the API and returns { status, body }.
     // The page is served by the same Spring app, so relative URLs work.
@@ -210,6 +256,7 @@
         } catch (error) {
             showNetworkError("create-output", error);
         }
+        loadAllTransfers();
     }
 
     async function getTransfer() {
@@ -228,6 +275,7 @@
         } catch (error) {
             showNetworkError("transfer-output", error);
         }
+        loadAllTransfers();
     }
 
     async function listTransfers() {
@@ -279,6 +327,12 @@
             showEmpty("customer-list", "No customers");
             return;
         }
+
+        // Remember names so the "All transfers" table can show them.
+        for (const customer of result.body) {
+            customerNames[customer.id] = customer.fullName;
+        }
+        renderAllTransfers();
 
         const list = document.getElementById("customer-list");
         list.innerHTML = "";
@@ -342,9 +396,131 @@
         }
     }
 
-    // Check the connection and load customers as soon as the page opens.
+    // ---- All transfers ----
+
+    const customerNames = {};       // customer id -> full name (filled by loadCustomers)
+    let allTransfers = [];          // last list received from GET /transfers
+    let previousStatus = null;      // transfer id -> status at the previous load
+    let changedIds = new Set();     // rows to flash because they are new or changed
+    let loadingAll = false;
+    let reloadQueued = false;
+
+    async function loadAllTransfers() {
+        // If a load is already running, load again once it finishes,
+        // so a create/cancel made meanwhile is not missed.
+        if (loadingAll) { reloadQueued = true; return; }
+        loadingAll = true;
+        const info = document.getElementById("all-transfers-info");
+        const errorPane = document.getElementById("all-transfers-output");
+        try {
+            const result = await callApi("GET", "/transfers");
+            if (result.status !== 200) {
+                errorPane.hidden = false;
+                show("all-transfers-output", result);
+                info.textContent = "Could not load transfers";
+                return;
+            }
+            errorPane.hidden = true;
+
+            // Work out which rows are new or have a new status since the last load.
+            const nowStatus = {};
+            changedIds = new Set();
+            for (const t of result.body) {
+                nowStatus[t.id] = t.status;
+                if (previousStatus !== null && previousStatus[t.id] !== t.status) {
+                    changedIds.add(t.id);
+                }
+            }
+            previousStatus = nowStatus;
+            allTransfers = result.body;
+            renderAllTransfers();
+            changedIds = new Set();  // flash only once
+
+            info.textContent = allTransfers.length + " transfer(s), updated "
+                + new Date().toLocaleTimeString();
+        } catch (error) {
+            info.textContent = "Could not reach the API: " + error.message;
+        } finally {
+            loadingAll = false;
+            if (reloadQueued) {
+                reloadQueued = false;
+                loadAllTransfers();
+            }
+        }
+    }
+
+    function renderAllTransfers() {
+        const body = document.getElementById("all-transfers-body");
+        if (previousStatus === null) return;  // not loaded yet
+        body.innerHTML = "";
+
+        if (allTransfers.length === 0) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 9;
+            td.className = "empty";
+            td.textContent = "No transfers yet";
+            tr.appendChild(td);
+            body.appendChild(tr);
+            return;
+        }
+
+        for (const t of allTransfers) {
+            const tr = document.createElement("tr");
+            if (changedIds.has(t.id)) tr.className = "changed";
+
+            // Adds one cell; textContent keeps the data as plain text.
+            const cell = (text, className) => {
+                const td = document.createElement("td");
+                td.textContent = text;
+                if (className) td.className = className;
+                tr.appendChild(td);
+                return td;
+            };
+
+            const name = customerNames[t.customerId];
+            cell("#" + t.id);
+            cell(name ? "#" + t.customerId + " " + name : "#" + t.customerId);
+            cell("#" + t.recipientId);
+            cell(Number(t.amount).toFixed(2), "num");
+            cell(Number(t.fee).toFixed(2), "num");
+            cell(Number(t.total).toFixed(2), "num");
+
+            const statusCell = cell("");
+            const badge = document.createElement("span");
+            badge.className = "badge " + t.status;
+            badge.textContent = t.status;
+            statusCell.appendChild(badge);
+
+            cell(t.createdAt ? new Date(t.createdAt).toLocaleString() : "");
+
+            // Only PENDING transfers can be cancelled.
+            const actionCell = cell("");
+            if (t.status === "PENDING") {
+                const button = document.createElement("button");
+                button.className = "danger small";
+                button.textContent = "Cancel";
+                button.onclick = () => {
+                    document.getElementById("transfer-id").value = t.id;
+                    cancelTransfer();  // shows the result and reloads this table
+                };
+                actionCell.appendChild(button);
+            }
+
+            body.appendChild(tr);
+        }
+    }
+
+    // Check the connection and load data as soon as the page opens.
     checkHealth();
     loadCustomers();
+    loadAllTransfers();
+
+    // Poll every 5 seconds so changes made elsewhere (another tab, curl,
+    // Postman) also show up. Paused while the tab is hidden.
+    setInterval(() => {
+        if (!document.hidden) loadAllTransfers();
+    }, 5000);
 </script>
 </body>
 </html>

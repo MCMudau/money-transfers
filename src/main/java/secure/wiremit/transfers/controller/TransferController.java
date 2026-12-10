@@ -63,6 +63,11 @@ public class TransferController {
         return transferService.createTransfer(request);
     }
 
+    @GetMapping("/transfers")
+    public List<TransferResponse> getAllTransfers() {
+        return transferService.getAllTransfers();
+    }
+
     @GetMapping("/transfers/{id}")
     public TransferResponse getTransfer(@PathVariable Long id) {
         return transferService.getTransfer(id);

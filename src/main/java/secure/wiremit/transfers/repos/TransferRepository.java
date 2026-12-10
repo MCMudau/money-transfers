@@ -12,6 +12,9 @@ import secure.wiremit.transfers.models.TransferStatus;
  */
 public interface TransferRepository extends JpaRepository<Transfer, Long> {
 
+    /** Every transfer, newest first. */
+    List<Transfer> findAllByOrderByCreatedAtDescIdDesc();
+
     /** A customer's transfers, newest first. */
     List<Transfer> findByCustomerIdOrderByCreatedAtDesc(Long customerId);
 

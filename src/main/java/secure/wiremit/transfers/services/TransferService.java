@@ -132,6 +132,14 @@ public class TransferService {
         return TransferResponse.from(transfer);
     }
 
+    /** GET /transfers: every transfer, newest first. */
+    @Transactional(readOnly = true)
+    public List<TransferResponse> getAllTransfers() {
+        return transferRepository.findAllByOrderByCreatedAtDescIdDesc().stream()
+                .map(TransferResponse::from)
+                .toList();
+    }
+
     /**
      * GET /customers/{id}/transfers: newest first, optionally only one status.
      */
