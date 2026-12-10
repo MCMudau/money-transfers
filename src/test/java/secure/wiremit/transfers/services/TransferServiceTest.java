@@ -47,6 +47,7 @@ class TransferServiceTest {
     // Extra cases around the minimum and rounding.
     @ParameterizedTest(name = "fee for {0} is {1}")
     @CsvSource({
+        
             "66.66,  2.00",   // 3% = 1.9998, rounds to 2.00
             "66.84,  2.01",   // 3% = 2.0052, first amount just above the minimum
             "123.45, 3.70",   // 3% = 3.7035, rounds down
