@@ -19,6 +19,9 @@ docker compose up --build
 docker compose down -v   # when done
 ```
 
+This starts PostgreSQL and the springboot API, in two connected docker containers, and loads `db/schema.sql` on first start.
+The API runs on `http://localhost:8080`.
+
 ## How to stop and restart the database container
 
 To check how the web app reacts without a connection to the database
@@ -29,11 +32,6 @@ docker compose stop db  # then refresh the web page and try check connection
 docker compose start db # then restart the database container again and refresh the page
 
 ```
-
-
-
-This starts PostgreSQL and the API, and loads `db/schema.sql` on first start.
-The API runs on `http://localhost:8080`.
 
 ## Running the queries
 
@@ -90,5 +88,5 @@ The tests also run automatically on every push via GitHub Actions, using this gi
 
 ## What I would do next
 
-- Replace `schema.sql` with versioned migrations (e.g. Flyway), so schema changes can be deployed without losing data.
+ 
 - I would develop another data analytics service that collects the necessary data from the transfers service and uses machine learning to predict things like seeing which custormers are more likely to stop using our services. A service that is used to answer business questions that need data to be answered
