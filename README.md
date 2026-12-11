@@ -81,7 +81,7 @@ The tests also run automatically on every push via GitHub Actions.
 
 ## Assumptions
 
-- A recipient must belong to the customer who sends the transfer. This is enforced in the database with a composite foreign key, not only in the API.
+- A recipient must belong to the customer who sends the transfer.
 - Fees are rounded to 2 decimal places (cents).
 - `schema.sql` drops and recreates the tables. It is for development and first setup only.
 
