@@ -32,7 +32,7 @@ docker compose start db # then restart the database container again and refresh 
 
 
 This starts PostgreSQL and the API, and loads `db/schema.sql` on first start.
-The API runs on `http://localhost:8086`.
+The API runs on `http://localhost:8080`.
 
 ## Running the queries
 
