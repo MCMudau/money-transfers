@@ -18,6 +18,19 @@ docker compose up --build
 docker compose down -v   # when done
 ```
 
+## How to stop and restart the database container
+
+To check how the web app reacts without a connection to the database
+
+```bash
+docker compose stop db  # then refresh the web page and try check connection
+
+docker compose start db # then restart the database container again and refresh the page
+
+```
+
+
+
 This starts PostgreSQL and the API, and loads `db/schema.sql` on first start.
 The API runs on `http://localhost:8080`.
 
