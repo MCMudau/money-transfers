@@ -64,7 +64,9 @@ public class TransferService {
     public BigDecimal calculateFee(BigDecimal amount) {
         if (amount == null) {
             throw new IllegalArgumentException("amount is required");
-        }
+        }  
+
+       
 
         BigDecimal fee = amount.multiply(FEE_RATE).setScale(2, RoundingMode.HALF_UP);
 
