@@ -13,6 +13,7 @@ Requirements: Docker Desktop.
 
 ```bash
 cp .env.example .env      # then set your own local password in .env
+docker compose down -v  
 docker compose up --build
 
 docker compose down -v   # when done
@@ -68,16 +69,16 @@ You should see `Tests run: 13, Failures: 0, Errors: 0` and `BUILD SUCCESS`.
 
 ### What is tested
 
-- **FeeCalculatorTest** – unit tests for the fee calculation (Task 2), including all
+- **FeeCalculatorTest** - unit tests for the fee calculation (Task 2), including all
   five expected results from the brief.
-- **TransferApiTest** – API tests that start the full application on a random port:
+- **TransferApiTest** - API tests that start the full application on a random port:
   - `POST /transfers` with an amount below 10 returns **400**.
   - `GET /transfers/1` returns **200** and the transfer.
-- **TransfersApplicationTests** – checks the application starts.
+- **TransfersApplicationTests** - checks the application starts.
 
 Test data for the API tests is in `src/test/resources/test-data.sql`.
 
-The tests also run automatically on every push via GitHub Actions.
+The tests also run automatically on every push via GitHub Actions, using this github actions workflow file `.github/workflows/ci.yml`.
 
 ## Assumptions
 
